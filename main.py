@@ -1,43 +1,38 @@
-﻿from Backend.Higherarchy import OPERATOR_PRECEDENCE, get_priority
+"""Launch the desktop calculator, or use the optional command-line mode."""
+
+import argparse
+
+from Backend.Calculator import calculate, find_operators
 
 
-def find_operators(expression: str) -> list[dict[str, int | str]]:
-    """Find operators in an expression after removing alphabetic characters."""
-
-    operators = [symbol for symbol, _ in OPERATOR_PRECEDENCE] # Returns a list of operators only
-    characters = [character for character in expression if not character.isalpha()] # List of all none alphabetical characters
-    found = []
-    index = 0
-
-    # Find each operator's index , and priority
-    while index < len(characters):
-        # Check longer symbols first so ** is treated as one operator.
-        symbol = next(
-            (
-                operator
-                for operator in sorted(operators, key=len, reverse=True) # Sorted so that multi-character operators are sorted first
-                if characters[index:index + len(operator)] == list(operator)
-            ),
-            None,
-        )
-
-        if symbol is not None:
-            found.append({
-                "index": index,
-                "symbol": symbol,
-                "priority": get_priority(symbol),
-            })
-            index += len(symbol)
-        else:
-            index += 1
-
-    return found
+def run_command_line() -> None:
+    expression = input("Enter an expression: ")
+    try:
+        for operator in find_operators(expression):
+            print(
+                f"Found {operator['value']!r} at index {operator['index']} "
+                f"(priority {operator['priority']})"
+            )
+        print(f"Result: {calculate(expression)}")
+    except (ValueError, ZeroDivisionError, OverflowError, TypeError) as error:
+        print(f"Error: {error}")
 
 
 def main() -> None:
-    expression = input("Enter an expression: ")
-    operators_found = find_operators(expression)
-    print(operators_found)
+    parser = argparse.ArgumentParser(description="Expression calculator")
+    parser.add_argument(
+        "--cli",
+        action="store_true",
+        help="run the command-line calculator instead of the desktop interface",
+    )
+    arguments = parser.parse_args()
+
+    if arguments.cli:
+        run_command_line()
+    else:
+        from Frontend.App import main as run_desktop_app
+
+        run_desktop_app()
 
 
 if __name__ == "__main__":
