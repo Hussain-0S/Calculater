@@ -1,10 +1,34 @@
 ﻿operators = [
+    ("!", 4),
     ("**", 3),
     ("*", 2),
     ("/", 2),
     ("+", 1),
     ("-", 1),
 ]
+
+Functions = [
+    ("sin", 5),
+    ("cos", 5),
+    ("tan", 5),
+    ("sec", 5),
+    ("csc", 5),
+    ("cot", 5),
+    ("asin", 5),
+    ("acos", 5),
+    ("atan", 5),
+    ("asec", 5),
+    ("acsc", 5),
+    ("acot", 5),
+]
+
+aliases = {
+    "^": "**",
+    "x": "*",
+    "÷": "/",
+}
+
+
 
 
 def get_priority(symbol: str) -> int:
@@ -13,4 +37,26 @@ def get_priority(symbol: str) -> int:
         if operator == symbol:
             return priority
     raise ValueError(f"Unknown operator symbol: {symbol!r}")
+
+
+def get_operators():
+    single = []
+    double = []
+    for i in operators :
+        if len(i[0]) > 1 :
+         double.append(i[0])
+        else : single.append(i[0])
+
+    return single,double
+
+
+def get_functions():
+    func = []
+    for i in Functions:
+        func.append(i[0])
+
+    return func
+
+def get_aliases():
+    return aliases
 
