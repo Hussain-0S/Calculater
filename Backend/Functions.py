@@ -33,6 +33,7 @@ def factorial(a):
 
 
 """ FUNCTIONS """
+# All in Radiants
 
 def sqrt(a):
     return math.sqrt(a)

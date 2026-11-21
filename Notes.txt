@@ -3,3 +3,11 @@ To add a new operator :
 1- add the symbol and prority in Higherarchy + (Add the possible aliases)
 2- add the function implementation 
 3- Handle its call inside Calculate function.
+
+
+
+Additions to be added :
+
+- add a Radiant / degree mods for all trignometric functions
+
+- Fixed values to be added : e , PI , 

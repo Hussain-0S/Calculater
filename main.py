@@ -34,6 +34,26 @@ def tokenize(input):
 
 
         #Functions
+        elif char.isalpha():
+            value = ""
+
+            while i<len(input) and input[i].isalpha() :
+                value += input[i]
+                i += 1
+            if value in functions : tokens.append(("FUNCTION", value))
+
+
+        # Handling Negation
+        if char == "-":
+            previous = tokens[-1] if tokens else None
+
+            if previous is None or previous[1] == "(" or previous[0] == "OPERATOR":
+                tokens.append(("OPERATOR", "NEGATE"))
+            else:
+                tokens.append(("OPERATOR", char))
+
+            i += 1
+
 
         # Double operators [**, //, etc..]
         elif i+1 < len(input) and input[i : i+2] in doubleOperators :
@@ -140,7 +160,7 @@ def shunting_yard(tokens):
 
 
 
-# Still missing proper function handling , good enough for now.
+
 
 def shunting_yard2(tokens):
 
@@ -243,6 +263,65 @@ def calculate(exp):
                     num = stack.pop()
                     stack.append(factorial(num))
 
+                case "NEGATE":
+                    num = -1 * stack.pop()
+                    stack.append(num)
+
+
+        elif type == "FUNCTION":
+            match value:
+                case "sqrt":
+                    num = stack.pop()
+                    stack.append(sqrt(num))
+
+                case "sin":
+                    num = stack.pop()
+                    stack.append(sin(num))
+
+                case "cos":
+                    num = stack.pop()
+                    stack.append(cos(num))
+
+                case "tan":
+                    num = stack.pop()
+                    stack.append(tan(num))
+
+                case "sec":
+                    num = stack.pop()
+                    stack.append(sec(num))
+
+                case "csc":
+                    num = stack.pop()
+                    stack.append(csc(num))
+
+                case "cot":
+                    num = stack.pop()
+                    stack.append(cot(num))
+
+                case "asin":
+                    num = stack.pop()
+                    stack.append(asin(num))
+
+                case "acos":
+                    num = stack.pop()
+                    stack.append(acos(num))
+
+                case "atan":
+                    num = stack.pop()
+                    stack.append(atan(num))
+
+                case "asec":
+                    num = stack.pop()
+                    stack.append(asec(num))
+
+                case "acsc":
+                    num = stack.pop()
+                    stack.append(acsc(num))
+
+                case "acot":
+                    num = stack.pop()
+                    stack.append(acot(num))
+
 
     answer = stack.pop()
     return answer
@@ -256,4 +335,6 @@ tokenized = tokenize(equation)
 postfix = shunting_yard2(tokenized)
 answer = calculate(postfix)
 
-print(f'Answer is = {answer}')
+#print(f'Answer is = {answer}')
+
+print (answer)
