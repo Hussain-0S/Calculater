@@ -1,4 +1,6 @@
-﻿operators = [
+﻿import math
+
+operators = [
     ("!", 4),
     ("**", 3),
     ("NEGATE",2.5),
@@ -22,6 +24,8 @@ Functions = [
     ("asec", 5),
     ("acsc", 5),
     ("acot", 5),
+    ("ln", 5),
+    ("log", 5)
 ]
 
 aliases = {
@@ -29,6 +33,13 @@ aliases = {
     "x": "*",
     "÷": "/",
 }
+
+
+fixed_values = {
+    "e" : math.e ,
+    "Pi" : math.pi
+}
+
 
 
 

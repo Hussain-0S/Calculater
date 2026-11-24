@@ -1,5 +1,7 @@
 ﻿import math
 
+
+
 """ OPERATORS """
 
 def sum(a, b):
@@ -85,3 +87,11 @@ def acsc(a):
 
 def acot(a):
     return math.atan(1 / a)
+
+
+def ln(a):
+    return math.log(a)
+
+def log(a):
+    return math.log10(a)
+

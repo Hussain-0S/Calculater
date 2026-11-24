@@ -37,6 +37,7 @@ def tokenize(input):
         elif char.isalpha():
             value = ""
 
+
             while i<len(input) and input[i].isalpha() :
                 value += input[i]
                 i += 1
@@ -321,6 +322,14 @@ def calculate(exp):
                 case "acot":
                     num = stack.pop()
                     stack.append(acot(num))
+
+                case "ln":
+                    num = stack.pop()
+                    stack.append(ln(num))
+
+                case "log":
+                    num = stack.pop()
+                    stack.append(log(num))
 
 
     answer = stack.pop()

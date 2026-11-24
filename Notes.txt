@@ -10,4 +10,4 @@ Additions to be added :
 
 - add a Radiant / degree mods for all trignometric functions
 
-- Fixed values to be added : e , PI , 
+- Fixed values to be added : e , PI (Add main file handling)
