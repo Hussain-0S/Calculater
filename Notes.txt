@@ -8,6 +8,4 @@ To add a new operator :
 
 Additions to be added :
 
-- add a Radiant / degree mods for all trignometric functions
-
-- Fixed values to be added : e , PI (Add main file handling)
+Fix grouping expressions like (2+3) triggering an IndexError in shunting

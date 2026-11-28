@@ -73,3 +73,5 @@ def get_functions():
 def get_aliases():
     return aliases
 
+def get_fxd():
+    return fixed_values

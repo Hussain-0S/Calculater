@@ -1,349 +1,194 @@
-﻿from Backend.Higherarchy import get_priority, get_operators, get_functions, get_aliases
-from Backend.Functions import *
+"""Desktop user interface for the calculator."""
+
+import tkinter as tk
+from tkinter import ttk
+
+from Backend.brain import calculate, shunting_yard, tokenize
 
 
-def tokenize(input):
+class CalculatorApp:
+    BACKGROUND = "#111318"
+    PANEL = "#1b1e25"
+    KEY = "#292d36"
+    KEY_HOVER = "#383e4a"
+    TEXT = "#f4f5f7"
+    MUTED = "#9ba3b4"
+    ACCENT = "#7c8cff"
+    EQUALS = "#596cf2"
+    ERROR = "#ff7d85"
 
-    singleOperators, doubleOperators = get_operators()
-    functions = get_functions()
-    symbols = ['(',')']
-    aliases = get_aliases()
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Calculator")
+        self.root.configure(bg=self.BACKGROUND)
+        self.root.minsize(340, 470)
+        self.root.geometry("380x560")
 
+        self.expression = tk.StringVar()
+        self.status = tk.StringVar(value="Ready")
+        self._build_ui()
 
-    tokens = []
-    i = 0
+        self.root.bind("<Return>", self._calculate_event)
+        self.root.bind("<KP_Enter>", self._calculate_event)
+        self.root.bind("<Escape>", lambda _event: self._clear())
+        self.root.bind("<BackSpace>", lambda _event: self._delete())
 
-    while i < len(input):
+    def _build_ui(self):
+        style = ttk.Style()
+        style.theme_use("clam")
+        style.configure(
+            "Calculator.TEntry",
+            fieldbackground=self.PANEL,
+            foreground=self.TEXT,
+            insertcolor=self.TEXT,
+            borderwidth=0,
+            padding=(14, 18),
+            font=("Segoe UI", 25),
+        )
 
-        char = input[i]
+        outer = tk.Frame(self.root, bg=self.BACKGROUND, padx=18, pady=20)
+        outer.pack(fill="both", expand=True)
 
-        # ignore spaces
-        if char.isspace():
-            i += 1
-            continue
+        heading = tk.Frame(outer, bg=self.BACKGROUND)
+        heading.pack(fill="x", pady=(0, 16))
+        tk.Label(
+            heading, text="CALCULATOR", bg=self.BACKGROUND,
+            fg=self.MUTED, font=("Segoe UI", 10, "bold"),
+        ).pack(side="left")
+        tk.Label(
+            heading, text="⌨  Enter to calculate", bg=self.BACKGROUND,
+            fg=self.MUTED, font=("Segoe UI", 9),
+        ).pack(side="right")
 
-        # Numbers
-        elif char.isdigit():
-            value = ""
+        self.display = ttk.Entry(
+            outer, textvariable=self.expression, style="Calculator.TEntry", justify="right"
+        )
+        self.display.pack(fill="x", ipady=3)
+        self.display.focus_set()
 
-            while i < len(input) and (input[i].isdigit() or input[i]=="."):
-                value += input[i]
-                i += 1
+        self.status_label = tk.Label(
+            outer, textvariable=self.status, anchor="e", bg=self.BACKGROUND,
+            fg=self.MUTED, font=("Segoe UI", 10), height=2,
+        )
+        self.status_label.pack(fill="x", pady=(2, 10))
 
-            tokens.append(("NUMBER", float(value)))
+        keys = tk.Frame(outer, bg=self.BACKGROUND)
+        keys.pack(fill="both", expand=True)
+        for column in range(4):
+            keys.columnconfigure(column, weight=1, uniform="key")
+        for row in range(6):
+            keys.rowconfigure(row, weight=1, uniform="key")
 
+        layout = [
+            [("AC", "clear"), ("DEL", "delete"), ("(", "("), (")", ")")],
+            [("sin", "sin("), ("cos", "cos("), ("tan", "tan("), ("÷", "÷")],
+            [("7", "7"), ("8", "8"), ("9", "9"), ("×", "x")],
+            [("4", "4"), ("5", "5"), ("6", "6"), ("−", "-")],
+            [("1", "1"), ("2", "2"), ("3", "3"), ("+", "+")],
+            [("±", "negate"), ("0", "0"), (".", "."), ("=", "equals")],
+        ]
+        for row, items in enumerate(layout):
+            for column, (label, action) in enumerate(items):
+                self._make_button(keys, label, action, row, column)
 
-        #Functions
-        elif char.isalpha():
-            value = ""
+        extras = tk.Frame(outer, bg=self.BACKGROUND)
+        extras.pack(fill="x", pady=(12, 0))
+        for label, value in (("√", "sqrt("), ("xʸ", "^"), ("!", "!"), ("π", "Pi"), ("e", "e")):
+            button = self._button(extras, label, lambda item=value: self._insert(item), compact=True)
+            button.pack(side="left", fill="x", expand=True, padx=3)
 
+    def _button(self, parent, label, command, compact=False, accent=False):
+        background = self.EQUALS if accent else self.KEY
+        hover = self.EQUALS if accent else self.KEY_HOVER
+        button = tk.Button(
+            parent,
+            text=label,
+            command=command,
+            bg=background,
+            fg=self.TEXT,
+            activebackground=hover,
+            activeforeground=self.TEXT,
+            relief="flat",
+            bd=0,
+            font=("Segoe UI", 11 if compact else 14, "bold" if accent else "normal"),
+            cursor="hand2",
+            takefocus=True,
+        )
+        button.bind("<Enter>", lambda _event: button.configure(bg=hover))
+        button.bind("<Leave>", lambda _event: button.configure(bg=background))
+        return button
 
-            while i<len(input) and input[i].isalpha() :
-                value += input[i]
-                i += 1
-            if value in functions : tokens.append(("FUNCTION", value))
-
-
-        # Handling Negation
-        if char == "-":
-            previous = tokens[-1] if tokens else None
-
-            if previous is None or previous[1] == "(" or previous[0] == "OPERATOR":
-                tokens.append(("OPERATOR", "NEGATE"))
-            else:
-                tokens.append(("OPERATOR", char))
-
-            i += 1
-
-
-        # Double operators [**, //, etc..]
-        elif i+1 < len(input) and input[i : i+2] in doubleOperators :
-            value = input[i : i+2]
-            tokens.append(("OPERATOR", value))
-            i += 2
-
-        # Aliase
-        elif char in aliases:
-            tokens.append(("OPERATOR", aliases[char]))
-            i += 1
-
-        # Single operators [* , + , etc..]
-        elif char in singleOperators :
-            tokens.append(("OPERATOR", char))
-            i += 1
-
-        # Symbols 
-        elif char in symbols :
-            tokens.append(("OPERATOR", char))
-            i += 1
-
-        else : i +=1
-
-
-    return tokens
-
-
-
-
-
-def shunting_yard(tokens):
-    output = []
-    operator_stack = []
-
-    for token_type, value in tokens:
-        if token_type == "NUMBER":
-            output.append((token_type, value))
-
-        elif token_type == "FUNCTION":
-            operator_stack.append((token_type, value))
-
-        elif token_type == "OPERATOR" and value == ",":
-            while operator_stack and operator_stack[-1] != ("OPERATOR", "("):
-                output.append(operator_stack.pop())
-
-            if not operator_stack:
-                raise ValueError("Comma is not inside a function call")
-
-        elif token_type == "OPERATOR" and value == "(":
-            operator_stack.append((token_type, value))
-
-        elif token_type == "OPERATOR" and value == ")":
-            while operator_stack and operator_stack[-1] != ("OPERATOR", "("):
-                output.append(operator_stack.pop())
-
-            if not operator_stack:
-                raise ValueError("Mismatched closing parenthesis")
-
-            operator_stack.pop()  # Discard the matching "("
-
-            if operator_stack and operator_stack[-1][0] == "FUNCTION":
-                output.append(operator_stack.pop())
-
-        elif token_type == "OPERATOR":
-            priority = get_priority(value)
-            is_right_associative = value == "**"
-
-            while operator_stack and operator_stack[-1][0] == "OPERATOR":
-                top_value = operator_stack[-1][1]
-
-                if top_value == "(":
-                    break
-
-                top_priority = get_priority(top_value)
-                has_higher_precedence = top_priority > priority
-                same_precedence_and_left_associative = (
-                    top_priority == priority and not is_right_associative
-                )
-
-                if not (
-                    has_higher_precedence
-                    or same_precedence_and_left_associative
-                ):
-                    break
-
-                output.append(operator_stack.pop())
-
-            operator_stack.append((token_type, value))
-
+    def _make_button(self, parent, label, action, row, column):
+        if action == "clear":
+            command = self._clear
+        elif action == "delete":
+            command = self._delete
+        elif action == "equals":
+            command = self._calculate
+        elif action == "negate":
+            command = self._negate
         else:
-            raise ValueError(f"Unknown token type: {token_type!r}")
-
-    while operator_stack:
-        token = operator_stack.pop()
-
-        if token == ("OPERATOR", "("):
-            raise ValueError("Mismatched opening parenthesis")
-
-        output.append(token)
-
-    return output
-
-
-
-
-
-
-def shunting_yard2(tokens):
-
-    output = []
-    operator_stack = []
-
-    for type, value in tokens :
-
-        if type == "NUMBER" :
-            output.append((type, value))
-
-        elif type == "FUNCTION" :
-            operator_stack.append((type, value))
-
-        elif type == "OPERATOR" :
-
-            if value == "(" :
-                operator_stack.append((type , value))
-
-            elif value == ")" :
-
-                # while there are items in the stack and its not a left parenthesis 
-                while operator_stack and operator_stack[-1][1] != "(" :
-                    output.append(operator_stack.pop())
-
-                # Stack is empty
-                if not operator_stack :
-                    raise ValueError("Mismatch Parentheses !!")
-
-                else : 
-                    operator_stack.pop() # discard the left parenthesis
-
-                    if operator_stack[-1][0] == "FUNCTION": # If the parenthesis was for a function , pop that function into output stack
-                        output.append(operator_stack.pop())
-
-            # Normal operators handling
-            else :
-                # Avoid initial calling of empty list error
-                if not operator_stack : operator_stack.append((type,value))
-                else :
- 
-                    while (operator_stack[-1][1] != "(")  and (get_priority(operator_stack[-1][1]) >= get_priority(value)) :
-                        output.append(operator_stack.pop())
-
-                        if not operator_stack : break
-
-                    operator_stack.append((type, value))
-
-    # Pop the remaining operators from stack
-    while operator_stack:
-        op = operator_stack.pop()
-
-        if op[1] == "(" or op[1] == ")" :
-                    raise ValueError("Mismatched parentheses !")
-
-        else : output.append(op)
-
-    return output
-
-
-
-# Evaluate the postfix notation gained from shunting yard and return result
-def calculate(exp):
-    stack = []
-
-    for type ,value in exp :
-
-        if type == "NUMBER":
-            stack.append(value)
-
-        elif type == "OPERATOR":
-
-            match value:
-                case "+" :
-                    num2 = stack.pop()
-                    num1 = stack.pop()
-                    stack.append(sum(num1, num2))
-
-                case "-":
-                    num2 = stack.pop()
-                    num1 = stack.pop()
-                    stack.append(subtract(num1, num2))
-
-                case "*":
-                    num2 = stack.pop()
-                    num1 = stack.pop()
-                    stack.append(multiply(num1, num2))
-
-                case "/":
-                    num2 = stack.pop()
-                    num1 = stack.pop()
-                    stack.append(divide(num1, num2))
-
-                case "**":
-                    num2 = stack.pop()
-                    num1 = stack.pop()
-                    stack.append(power(num1, num2))
-
-                case "!":
-                    num = stack.pop()
-                    stack.append(factorial(num))
-
-                case "NEGATE":
-                    num = -1 * stack.pop()
-                    stack.append(num)
-
-
-        elif type == "FUNCTION":
-            match value:
-                case "sqrt":
-                    num = stack.pop()
-                    stack.append(sqrt(num))
-
-                case "sin":
-                    num = stack.pop()
-                    stack.append(sin(num))
-
-                case "cos":
-                    num = stack.pop()
-                    stack.append(cos(num))
-
-                case "tan":
-                    num = stack.pop()
-                    stack.append(tan(num))
-
-                case "sec":
-                    num = stack.pop()
-                    stack.append(sec(num))
-
-                case "csc":
-                    num = stack.pop()
-                    stack.append(csc(num))
-
-                case "cot":
-                    num = stack.pop()
-                    stack.append(cot(num))
-
-                case "asin":
-                    num = stack.pop()
-                    stack.append(asin(num))
-
-                case "acos":
-                    num = stack.pop()
-                    stack.append(acos(num))
-
-                case "atan":
-                    num = stack.pop()
-                    stack.append(atan(num))
-
-                case "asec":
-                    num = stack.pop()
-                    stack.append(asec(num))
-
-                case "acsc":
-                    num = stack.pop()
-                    stack.append(acsc(num))
-
-                case "acot":
-                    num = stack.pop()
-                    stack.append(acot(num))
-
-                case "ln":
-                    num = stack.pop()
-                    stack.append(ln(num))
-
-                case "log":
-                    num = stack.pop()
-                    stack.append(log(num))
-
-
-    answer = stack.pop()
-    return answer
-
-
-
-
-
-equation = input("Write your equation :  ")
-tokenized = tokenize(equation)
-postfix = shunting_yard2(tokenized)
-answer = calculate(postfix)
-
-#print(f'Answer is = {answer}')
-
-print (answer)
+            command = lambda value=action: self._insert(value)
+
+        button = self._button(parent, label, command, accent=(action == "equals"))
+        button.grid(row=row, column=column, sticky="nsew", padx=4, pady=4)
+
+    def _insert(self, value):
+        self.status.set("Ready")
+        self.status_label.configure(fg=self.MUTED)
+        self.display.insert(tk.INSERT, value)
+        self.display.focus_set()
+
+    def _clear(self):
+        self.expression.set("")
+        self.status.set("Ready")
+        self.status_label.configure(fg=self.MUTED)
+        self.display.focus_set()
+
+    def _delete(self):
+        cursor = self.display.index(tk.INSERT)
+        if cursor > 0:
+            self.display.delete(cursor - 1)
+        self.display.focus_set()
+
+    def _negate(self):
+        current = self.expression.get()
+        if current:
+            self.expression.set(current[1:] if current.startswith("-") else f"-{current}")
+            self.display.icursor(tk.END)
+        else:
+            self._insert("-")
+        self.display.focus_set()
+
+    def _calculate_event(self, _event):
+        self._calculate()
+        return "break"
+
+    def _calculate(self):
+        try:
+            source = self.expression.get().strip()
+            if not source:
+                return
+            result = calculate(shunting_yard(tokenize(source)))
+            if isinstance(result, float) and result.is_integer():
+                rendered = str(int(result))
+            else:
+                rendered = f"{result:.12g}" if isinstance(result, float) else str(result)
+            self.expression.set(rendered)
+            self.status.set("Calculated")
+            self.status_label.configure(fg=self.ACCENT)
+            self.display.icursor(tk.END)
+        except (ArithmeticError, IndexError, ValueError) as error:
+            self.status.set(f"Error: {error}")
+            self.status_label.configure(fg=self.ERROR)
+        self.display.focus_set()
+
+
+def main():
+    root = tk.Tk()
+    CalculatorApp(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
