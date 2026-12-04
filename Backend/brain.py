@@ -130,7 +130,8 @@ def shunting_yard(tokens):
                 else : 
                     operator_stack.pop() # discard the left parenthesis
 
-                    if operator_stack[-1][0] == "FUNCTION": # If the parenthesis was for a function , pop that function into output stack
+                    # If the parenthesis was for a function , pop that function into output stack
+                    if operator_stack and operator_stack[-1][0] == "FUNCTION":
                         output.append(operator_stack.pop())
 
             # Normal operators handling
@@ -272,6 +273,6 @@ def calculate(exp):
     return answer
 
 
-
+#print(calculate(shunting_yard(tokenize(input("Write your equation :")))))
 
 

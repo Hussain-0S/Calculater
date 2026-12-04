@@ -26,7 +26,9 @@ class CalculatorApp:
 
         self.expression = tk.StringVar()
         self.status = tk.StringVar(value="Ready")
+        self.formatting = False
         self._build_ui()
+        self.expression.trace_add("write", self._format_expression)
 
         self.root.bind("<Return>", self._calculate_event)
         self.root.bind("<KP_Enter>", self._calculate_event)
@@ -139,6 +141,41 @@ class CalculatorApp:
         self.display.insert(tk.INSERT, value)
         self.display.focus_set()
 
+    def _format_text(self, text):
+        text = text.replace("sqrt(", "√(")
+        text = text.replace("x", "×")
+        text = text.replace("/", "÷")
+        return text
+
+    def _format_expression(self, *_):
+        if self.formatting:
+            return
+
+        text = self.expression.get()
+        formatted = self._format_text(text)
+        if formatted == text:
+            return
+
+        cursor = self.display.index(tk.INSERT)
+        new_cursor = len(self._format_text(text[:cursor]))
+
+        self.formatting = True
+        self.expression.set(formatted)
+        self.display.icursor(new_cursor)
+        self.formatting = False
+
+    def _prepare_source(self, text):
+        text = text.replace("√(", "sqrt(")
+        text = text.replace("×", "*")
+        text = text.replace("÷", "/")
+        text = text.replace("^", "**")
+
+        missing_parentheses = text.count("(") - text.count(")")
+        if missing_parentheses > 0:
+            text += ")" * missing_parentheses
+
+        return text
+
     def _clear(self):
         self.expression.set("")
         self.status.set("Ready")
@@ -166,7 +203,8 @@ class CalculatorApp:
 
     def _calculate(self):
         try:
-            source = self.expression.get().strip()
+            # source is the input
+            source = self._prepare_source(self.expression.get().strip())
             if not source:
                 return
             result = calculate(shunting_yard(tokenize(source)))
@@ -178,8 +216,26 @@ class CalculatorApp:
             self.status.set("Calculated")
             self.status_label.configure(fg=self.ACCENT)
             self.display.icursor(tk.END)
-        except (ArithmeticError, IndexError, ValueError) as error:
-            self.status.set(f"Error: {error}")
+        except ZeroDivisionError:
+            self.status.set("Cannot divide by zero.")
+            self.status_label.configure(fg=self.ERROR)
+        except OverflowError:
+            self.status.set("The result is too large to calculate.")
+            self.status_label.configure(fg=self.ERROR)
+        except ArithmeticError:
+            self.status.set("This calculation is outside the supported range.")
+            self.status_label.configure(fg=self.ERROR)
+        except IndexError:
+            self.status.set("Check the expression for a missing number or operator.")
+            self.status_label.configure(fg=self.ERROR)
+        except ValueError as error:
+            if "Mismatch Parentheses" in str(error):
+                message = "Check that the parentheses are balanced."
+            elif "Unknown operator" in str(error):
+                message = "This expression contains an unsupported operator."
+            else:
+                message = "Check the number and function inputs."
+            self.status.set(message)
             self.status_label.configure(fg=self.ERROR)
         self.display.focus_set()
 
