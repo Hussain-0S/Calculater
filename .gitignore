@@ -14,6 +14,7 @@ build/
 dist/
 *.egg-info/
 .eggs/
+.exe
 
 # Test, coverage, and type-checker caches
 .pytest_cache/

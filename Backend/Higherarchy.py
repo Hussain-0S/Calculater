@@ -38,7 +38,10 @@ aliases = {
 
 fixed_values = {
     "e" : math.e ,
-    "Pi" : math.pi
+    "Pi" : math.pi,
+    "pi" : math.pi,
+    "PI" : math.pi,
+    "pI" : math.pi,
 }
 
 
